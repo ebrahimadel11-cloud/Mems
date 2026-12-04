@@ -1,0 +1,32 @@
+name: Build Windows exe
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Add the program icon
+        run: |
+          go install github.com/tc-hib/go-winres@latest
+          "$(go env GOPATH)/bin/go-winres" simply --icon mems.ico
+      - name: Build MEMS.exe
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H=windowsgui -s -w" -o MEMS.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MEMS-exe
+          path: MEMS.exe
+      - name: Publish a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: MEMS v1.${{ github.run_number }}
+          make_latest: true
+          files: MEMS.exe
